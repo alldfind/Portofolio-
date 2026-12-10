@@ -20,7 +20,7 @@ const floatingTech = [
 const defaultSettings = {
   full_name: "",
   profession: "",
-  bio: "",
+  home_bio: "",
   github_url: "",
   linkedin_url: "",
   instagram_url: "",
@@ -88,6 +88,8 @@ export default function Home() {
         setSettings({
           ...defaultSettings,
           ...data,
+          // Fallback ke kolom bio lama untuk data sebelum migrasi.
+          home_bio: data.home_bio || data.bio || "",
         });
       }
     }
@@ -313,7 +315,7 @@ export default function Home() {
 
           {/* BIO */}
           <p className="mt-6 max-w-lg text-[#AAB8C7] text-base md:text-lg leading-[1.9]">
-            {settings.bio || "Building digital experiences through creativity, technology, and continuous learning."}
+            {settings.home_bio || "Building digital experiences through creativity, technology, and continuous learning."}
           </p>
 
           {/* SKILLS */}

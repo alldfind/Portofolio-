@@ -22,7 +22,7 @@ const quotes = [
 export default function About() {
   const [settings, setSettings] = useState({
     full_name: "Aldy Firmansyah",
-    bio: "Saya adalah Siswa jurusan RPL. Saya berfokus pada penciptaan pengalaman digital yang menarik dan selalu berupaya memberikan solusi terbaik dalam setiap proyek yang saya kerjakan.",
+    about_bio: "Saya adalah Siswa jurusan RPL. Saya berfokus pada penciptaan pengalaman digital yang menarik dan selalu berupaya memberikan solusi terbaik dalam setiap proyek yang saya kerjakan.",
     profile_front_image_url: "",
     profile_back_image_url: "",
   });
@@ -70,6 +70,8 @@ export default function About() {
         setSettings((prev) => ({
           ...prev,
           ...data,
+          // Fallback ke kolom bio lama agar konten tidak kosong sebelum migrasi.
+          about_bio: data.about_bio || data.bio || prev.about_bio,
         }));
       }
     }
@@ -208,7 +210,7 @@ export default function About() {
 
             {/* DESCRIPTION */}
             <p className="mt-7 text-[#AAB8C7] text-base md:text-lg leading-[1.9] text-justify">
-              {settings.bio}
+              {settings.about_bio}
             </p>
 
             {/* ROTATING QUOTE */}

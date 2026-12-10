@@ -12,7 +12,8 @@ import { supabase } from "../../lib/supabase";
 const initialForm = {
   full_name: "",
   profession: "",
-  bio: "",
+  home_bio: "",
+  about_bio: "",
   profile_image_url: "",
   profile_front_image_url: "",
   profile_back_image_url: "",
@@ -50,9 +51,18 @@ export default function Settings() {
     if (error) {
       setError(error.message);
     } else if (data) {
+      // bio adalah kolom lama. Gunakan sebagai fallback agar teks yang
+      // sudah tersimpan tetap muncul setelah pemisahan Home dan About.
+      const {
+        bio: legacyBio,
+        ...savedSettings
+      } = data;
+
       setForm({
         ...initialForm,
-        ...data,
+        ...savedSettings,
+        home_bio: savedSettings.home_bio || legacyBio || "",
+        about_bio: savedSettings.about_bio || legacyBio || "",
       });
     }
 
@@ -315,19 +325,48 @@ export default function Settings() {
 
           </div>
 
-          <div className="mt-5">
-            <label className="mb-2 block text-sm text-slate-300">
-              Bio / Description
-            </label>
+          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-300">
+                Home Bio
+              </label>
+              <p className="mb-3 text-xs leading-relaxed text-slate-500">
+                Perkenalan singkat yang tampil di halaman Home. Disarankan 1–3 kalimat.
+              </p>
+              <textarea
+                name="home_bio"
+                value={form.home_bio || ""}
+                onChange={handleChange}
+                rows={5}
+                maxLength={600}
+                placeholder="Perkenalkan dirimu secara singkat..."
+                className="admin-input resize-y"
+              />
+              <p className="mt-1 text-right text-xs text-slate-500">
+                {(form.home_bio || "").length}/600
+              </p>
+            </div>
 
-            <textarea
-              name="bio"
-              value={form.bio}
-              onChange={handleChange}
-              rows={4}
-              placeholder="Ceritakan sedikit tentang dirimu..."
-              className="admin-input resize-y"
-            />
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-300">
+                About Bio
+              </label>
+              <p className="mb-3 text-xs leading-relaxed text-slate-500">
+                Penjelasan yang lebih lengkap tentang dirimu, minat, dan perjalanan belajar.
+              </p>
+              <textarea
+                name="about_bio"
+                value={form.about_bio || ""}
+                onChange={handleChange}
+                rows={5}
+                maxLength={2000}
+                placeholder="Ceritakan lebih lengkap tentang dirimu..."
+                className="admin-input resize-y"
+              />
+              <p className="mt-1 text-right text-xs text-slate-500">
+                {(form.about_bio || "").length}/2000
+              </p>
+            </div>
           </div>
 
         </section>

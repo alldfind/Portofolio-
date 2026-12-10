@@ -30,7 +30,7 @@ export default function Footer() {
           <div className="flex flex-col items-start gap-3 sm:items-end">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#C6A66B]/25 bg-[#C6A66B]/[0.07] px-3 py-1.5 text-[11px] font-medium tracking-wide text-[#D8BD86]">
               <Sparkles size={13} aria-hidden="true" />
-              Still evolving
+              Still learning
             </span>
 
             <p className="text-xs text-[#8296AA]">

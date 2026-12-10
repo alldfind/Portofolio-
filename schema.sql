@@ -314,6 +314,17 @@ using (
   and (select public.is_admin())
 );
 
+
+ALTER TABLE public.site_settings
+ADD COLUMN IF NOT EXISTS home_bio TEXT,
+ADD COLUMN IF NOT EXISTS about_bio TEXT;
+
+-- Pindahkan bio lama ke About agar tidak kehilangan isinya.
+UPDATE public.site_settings
+SET about_bio = bio
+WHERE id = 1
+  AND (about_bio IS NULL OR about_bio = '');
+
 -- =============================================================
 -- 5. ADD YOUR FIRST ADMIN AFTER CREATING THE AUTH USER
 -- =============================================================
