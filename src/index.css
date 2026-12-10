@@ -1,0 +1,825 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+/* =================================
+   GLOBAL
+================================= */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #101B32;
+  color: #E8E8E3;
+  font-family: "Poppins", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* =================================
+   BUBBLE FLOATING
+================================= */
+
+@keyframes bubble-float {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  25% {
+    transform: translate3d(calc(var(--drift) * 0.5), -25vh, 0);
+  }
+
+  50% {
+    transform: translate3d(var(--drift), -50vh, 0);
+  }
+
+  75% {
+    transform: translate3d(calc(var(--drift) * -0.4), -75vh, 0);
+  }
+
+  100% {
+    transform: translate3d(0, -120vh, 0);
+  }
+}
+
+.animate-bubble {
+  animation-name: bubble-float;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+/* Bubble sway */
+
+@keyframes bubble-sway {
+  from {
+    scale: 0.9;
+  }
+
+  to {
+    scale: 1.1;
+  }
+}
+
+.animate-bubble-sway {
+  animation: bubble-sway 5s ease-in-out infinite alternate;
+}
+
+/* =================================
+   TYPING CURSOR
+================================= */
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.animate-cursor {
+  animation: cursor-blink 0.8s step-end infinite;
+}
+
+/* =================================
+   FADE ANIMATION
+================================= */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 1s ease forwards;
+}
+
+/* =================================
+   SOCIAL BUTTONS - ROYAL FONTAINE
+================================= */
+
+.social-button {
+  width: 45px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid rgba(169, 200, 220, 0.24);
+  background: rgba(38, 63, 96, 0.42);
+  color: #E8E8E3;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    color 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease,
+    transform 0.3s ease;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.12);
+}
+
+.social-button:hover {
+  color: #C6A66B;
+  border-color: rgba(198, 166, 107, 0.7);
+  background: rgba(38, 63, 96, 0.72);
+  transform: translateY(-3px);
+}
+
+/* =================================
+   3D COIN PROFILE - ROYAL FONTAINE
+================================= */
+
+.coin-scene {
+  width: 340px;
+  height: 340px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  perspective: 1200px;
+  animation: coin-float 6s ease-in-out infinite;
+  cursor: pointer;
+  isolation: isolate;
+}
+
+/* Mouse movement / 3D tilt */
+
+.coin-tilt {
+  width: 280px;
+  height: 280px;
+  position: relative;
+  transform-style: preserve-3d;
+  transform:
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.12s ease-out;
+  will-change: transform;
+  z-index: 2;
+}
+
+.coin-tilt.return-center {
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Coin body and flip */
+
+.coin {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: pointer;
+}
+
+.coin.flipped {
+  transform: rotateY(180deg);
+}
+
+.coin:focus-visible {
+  outline: 2px solid #C6A66B;
+  outline-offset: 8px;
+  border-radius: 50%;
+}
+
+/* Coin faces */
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 4px solid #D9E0E4;
+  box-shadow:
+    inset 0 0 0 2px rgba(198, 166, 107, 0.72),
+    inset 0 0 18px rgba(255, 255, 255, 0.16),
+    0 9px 28px rgba(0, 0, 0, 0.28),
+    0 0 18px rgba(169, 200, 220, 0.14);
+}
+
+.coin-front {
+  transform: translateZ(6px);
+  background: #101B32;
+}
+
+.coin-front img,
+.coin-back img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.coin-back {
+  transform: rotateY(180deg) translateZ(6px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: #E8E8E3;
+  background: #263F60;
+  border-color: #D9E0E4;
+}
+
+/* Restrained metallic shine */
+
+.coin-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.coin-shine::before {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -100%;
+  width: 55%;
+  height: 220%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.10),
+    rgba(255, 255, 255, 0.55),
+    rgba(198, 166, 107, 0.22),
+    transparent
+  );
+  transform: rotate(35deg);
+  filter: blur(5px);
+}
+
+.coin-scene:hover .coin-shine {
+  opacity: 1;
+}
+
+.coin-scene:hover .coin-shine::before {
+  animation: coin-shine-sweep 4s ease-in-out infinite;
+}
+
+@keyframes coin-shine-sweep {
+  0% { left: -100%; }
+  45%, 100% { left: 150%; }
+}
+
+/* Soft water-reflection glow */
+
+.coin-glow {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  z-index: 0;
+  background: radial-gradient(
+    circle,
+    rgba(169, 200, 220, 0.25),
+    rgba(38, 63, 96, 0.18) 42%,
+    transparent 72%
+  );
+  filter: blur(52px);
+  opacity: 0.48;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.coin-scene:hover .coin-glow {
+  opacity: 0.72;
+}
+
+/* Fine metallic orbit */
+
+.coin-orbit {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.orbit-one {
+  width: 330px;
+  height: 330px;
+  border: 1px solid rgba(217, 224, 228, 0.38);
+  animation: orbit-one-rotate 18s linear infinite;
+}
+
+.orbit-two {
+  width: 370px;
+  height: 370px;
+  border: 1px dashed rgba(198, 166, 107, 0.30);
+  animation: orbit-two-rotate 26s linear infinite;
+}
+
+@keyframes orbit-one-rotate {
+  from { transform: rotateX(65deg) rotateZ(-20deg); }
+  to { transform: rotateX(65deg) rotateZ(340deg); }
+}
+
+@keyframes orbit-two-rotate {
+  from { transform: rotateX(65deg) rotateZ(35deg); }
+  to { transform: rotateX(65deg) rotateZ(395deg); }
+}
+
+/* Gentle floating */
+
+@keyframes coin-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Small decorative stars */
+
+.coin-decoration {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.coin-star {
+  position: absolute;
+  color: #C6A66B;
+  text-shadow: 0 0 8px rgba(198, 166, 107, 0.28);
+  animation: star-twinkle 4s ease-in-out infinite alternate;
+}
+
+.star-one {
+  top: 8%;
+  left: 20%;
+  font-size: 20px;
+}
+
+.star-two {
+  top: 20%;
+  right: 8%;
+  font-size: 24px;
+  animation-delay: 0.8s;
+}
+
+.star-three {
+  bottom: 15%;
+  left: 12%;
+  font-size: 17px;
+  animation-delay: 1.2s;
+}
+
+.star-four {
+  bottom: 10%;
+  right: 20%;
+  font-size: 21px;
+  animation-delay: 1.8s;
+}
+
+@keyframes star-twinkle {
+  from {
+    opacity: 0.35;
+    transform: scale(0.88) rotate(0deg);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1.08) rotate(30deg);
+  }
+}
+
+/* Subtle water particles */
+
+.coin-particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #A9C8DC;
+  box-shadow: 0 0 8px 2px rgba(169, 200, 220, 0.28);
+  animation: particle-float 5s ease-in-out infinite alternate;
+}
+
+.particle-one { top: 15%; left: 45%; }
+.particle-two { top: 45%; right: 3%; animation-delay: 0.5s; }
+.particle-three { bottom: 20%; left: 35%; animation-delay: 1s; }
+.particle-four { top: 65%; left: 5%; animation-delay: 1.5s; }
+.particle-five { top: 5%; right: 35%; animation-delay: 2s; }
+.particle-six { bottom: 5%; right: 42%; animation-delay: 2.5s; }
+
+@keyframes particle-float {
+  from {
+    transform: translateY(6px);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(-8px);
+    opacity: 0.8;
+  }
+}
+
+/* =================================
+   STATISTICS SECTION - FURINA THEME
+================================= */
+
+.stats-section {
+  width: 100%;
+  padding: 35px 0 70px;
+  position: relative;
+}
+
+.stats-container {
+  width: min(100% - 48px, 1280px);
+  margin: 0 auto;
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+/* Stat Card */
+
+.stat-card {
+  position: relative;
+  min-height: 174px;
+  padding: 24px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+
+  background: linear-gradient(
+    135deg,
+    rgba(38, 63, 96, 0.72),
+    rgba(16, 27, 50, 0.94)
+  );
+
+  border: 1px solid rgba(169, 200, 220, 0.20);
+  border-radius: 18px;
+
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(169, 200, 220, 0.04);
+
+  overflow: hidden;
+
+  opacity: 0;
+  transform: translateY(20px);
+
+  animation: stat-card-appear 0.7s ease forwards;
+  animation-delay: var(--card-delay);
+
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    background 0.35s ease;
+}
+
+/* Entrance animation only controls opacity.
+   This keeps hover transform working correctly. */
+
+@keyframes stat-card-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Zoom and glow on hover */
+
+.stat-card:hover {
+  transform: translateY(-7px) scale(1.04);
+
+  border-color: rgba(169, 200, 220, 0.55);
+
+  background: linear-gradient(
+    135deg,
+    rgba(15, 48, 72, 0.96),
+    rgba(7, 27, 47, 0.98)
+  );
+
+  box-shadow:
+    0 18px 40px rgba(16, 27, 50, 0.24),
+    0 0 25px rgba(169, 200, 220, 0.09),
+    inset 0 1px 0 rgba(169, 200, 220, 0.1);
+}
+
+.stat-card:active {
+  transform: translateY(-3px) scale(1.01);
+}
+
+/* Card Top */
+
+.stat-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.stat-icon {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #C6A66B;
+
+  background: linear-gradient(
+    135deg,
+    rgba(169, 200, 220, 0.18),
+    rgba(169, 200, 220, 0.08)
+  );
+
+  border: 1px solid rgba(169, 200, 220, 0.12);
+  border-radius: 50%;
+
+  transition:
+    transform 0.35s ease,
+    background 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.stat-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.stat-card:hover .stat-icon {
+  transform: scale(1.1);
+
+  background: linear-gradient(
+    135deg,
+    rgba(169, 200, 220, 0.28),
+    rgba(169, 200, 220, 0.20)
+  );
+
+  box-shadow: 0 0 18px rgba(169, 200, 220, 0.12);
+}
+
+/* Counter Number */
+
+.stat-number {
+  color: #E8E8E3;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+
+  font-variant-numeric: tabular-nums;
+
+  text-shadow:
+    0 0 15px rgba(169, 200, 220, 0.12);
+
+  transition: text-shadow 0.35s ease;
+}
+
+.stat-card:hover .stat-number {
+  text-shadow:
+    0 0 18px rgba(169, 200, 220, 0.3);
+}
+
+/* Card Information */
+
+.stat-info {
+  margin-top: 18px;
+}
+
+.stat-info h3 {
+  margin: 0 0 7px;
+
+  color: #E8E8E3;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+}
+
+.stat-info p {
+  margin: 0;
+
+  color: #A9C8DC;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Arrow */
+
+.stat-arrow {
+  position: absolute;
+  right: 23px;
+  bottom: 22px;
+
+  color: #C6A66B;
+  font-size: 18px;
+
+  transition:
+    transform 0.35s ease,
+    color 0.35s ease;
+}
+
+.stat-card:hover .stat-arrow {
+  transform: translate(4px, -4px);
+  color: #FFFFFF;
+}
+
+/* Keyboard accessibility */
+
+.stat-card:focus-visible {
+  outline: 2px solid #C6A66B;
+  outline-offset: 4px;
+}
+
+/* =================================
+   RESPONSIVE
+================================= */
+
+@media (max-width: 900px) {
+  .stats-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .coin-scene {
+    width: 270px;
+    height: 270px;
+  }
+
+  .coin-tilt {
+    width: 230px;
+    height: 230px;
+  }
+
+  .orbit-one {
+    width: 260px;
+    height: 260px;
+  }
+
+  .orbit-two {
+    width: 290px;
+    height: 290px;
+  }
+
+  .coin-glow {
+    width: 220px;
+    height: 220px;
+  }
+
+  .coin-star {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .stats-section {
+    padding: 20px 0 50px;
+  }
+
+  .stats-container {
+    width: min(100% - 36px, 420px);
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .stat-card {
+    min-height: 155px;
+    padding: 20px;
+  }
+
+  .stat-number {
+    font-size: 32px;
+  }
+}
+
+/* =================================
+   ACCESSIBILITY
+================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .animate-bubble,
+  .animate-bubble-sway,
+  .animate-cursor,
+  .animate-fade-in,
+  .coin-scene,
+  .coin-orbit,
+  .coin-star,
+  .coin-particle {
+    animation: none !important;
+  }
+
+  .coin-tilt,
+  .social-button,
+  .coin-glow,
+  .coin-shine,
+  .coin,
+  .stat-card,
+  .stat-icon,
+  .stat-number,
+  .stat-arrow {
+    transition: none !important;
+  }
+
+  .coin-shine::before {
+    animation: none !important;
+  }
+
+  .stat-card {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}
+
+/* admin */
+.admin-input {
+  width: 100%;
+  border: 1px solid rgba(169, 200, 220, 0.18);
+  border-radius: 0.75rem;
+  background: #071525;
+  padding: 0.8rem 1rem;
+  color: white;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.admin-input:focus {
+  border-color: rgba(198, 166, 107, 0.65);
+}
+
+.admin-input::placeholder {
+  color: #64748b;
+}
+
+
+/* =========================================
+   ROYAL FONTAINE CUSTOM SCROLLBAR
+========================================= */
+
+/* Firefox */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #C6A66B #101B32;
+  scroll-behavior: smooth;
+}
+
+/* Chrome, Edge, Safari */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+/* Scrollbar track */
+::-webkit-scrollbar-track {
+  background: #101B32;
+}
+
+/* Scrollbar thumb */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    #A9C8DC 0%,
+    #C6A66B 50%,
+    #A9C8DC 100%
+  );
+
+  border: 2px solid #101B32;
+  border-radius: 999px;
+}
+
+/* Hover effect */
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    #D6E8F2 0%,
+    #E0C58D 50%,
+    #D6E8F2 100%
+  );
+
+  box-shadow: 0 0 12px rgba(198, 166, 107, 0.45);
+}
+
+/* Scrollbar corner */
+::-webkit-scrollbar-corner {
+  background: #101B32;
+}
