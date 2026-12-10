@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -43,77 +42,143 @@ export default function Navbar() {
     };
   }, []);
 
-  // DETEKSI SCROLL NAVBAR DAN SECTION AKTIF
+  // SCROLL SPY: DETEKSI SECTION YANG SEDANG DILIHAT
   useEffect(() => {
-    let ticking = false;
+    let frameId = null;
 
     const updateScrollState = () => {
-      const scrollY = window.scrollY;
+      const scrollY =
+        window.scrollY ||
+        window.pageYOffset ||
+        document.documentElement.scrollTop ||
+        0;
+
       const viewportHeight = window.innerHeight;
-      const documentHeight = document.documentElement.scrollHeight;
+      const documentHeight = Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight
+      );
+      const maxScroll = Math.max(0, documentHeight - viewportHeight);
 
       setScrolled(scrollY > 30);
 
-      // Posisi garis penentu section aktif.
-      const activationPoint = scrollY + viewportHeight * 0.35;
+      // Garis aktivasi berada di bawah navbar, tetapi tidak terlalu jauh
+      // agar perubahan active menu terasa responsif di layar HP.
+      const activationPoint = scrollY + Math.min(150, viewportHeight * 0.28);
 
       let currentSection = navItems[0];
+      let foundSection = false;
 
       for (const item of navItems) {
         const section = document.getElementById(item.id);
-
         if (!section) continue;
 
-        const sectionTop =
-          section.getBoundingClientRect().top + scrollY;
+        const sectionTop = section.getBoundingClientRect().top + scrollY;
 
-        if (sectionTop <= activationPoint) {
+        if (sectionTop <= activationPoint + 1) {
           currentSection = item;
+          foundSection = true;
         }
       }
 
-      // Contact tetap aktif saat mencapai bagian bawah halaman.
-      const isAtPageBottom =
-        scrollY + viewportHeight >= documentHeight - 10;
-
-      if (isAtPageBottom) {
+      // Jika browser berada sangat dekat dengan bagian paling bawah,
+      // Contact menjadi active meskipun tinggi section berubah di HP.
+      if (maxScroll > 0 && scrollY >= maxScroll - 8) {
         currentSection = navItems[navItems.length - 1];
       }
 
+      // Jika layout belum selesai dimuat dan belum ada section yang
+      // melewati garis aktivasi, pertahankan Home sebagai active.
+      if (!foundSection && scrollY < 10) {
+        currentSection = navItems[0];
+      }
+
       setActive((previous) =>
-        previous === currentSection.name
-          ? previous
-          : currentSection.name
+        previous === currentSection.name ? previous : currentSection.name
       );
 
-      ticking = false;
+      frameId = null;
     };
 
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(updateScrollState);
-        ticking = true;
-      }
+    const scheduleUpdate = () => {
+      if (frameId !== null) return;
+      frameId = window.requestAnimationFrame(updateScrollState);
     };
 
-    updateScrollState();
-
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
+    // Jalankan beberapa kali setelah mount untuk mengakomodasi layout
+    // yang berubah setelah data Supabase dan gambar selesai dimuat.
+    scheduleUpdate();
+    const firstFrame = window.requestAnimationFrame(scheduleUpdate);
+    const secondFrame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(scheduleUpdate);
     });
 
-    window.addEventListener("resize", handleScroll);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener("load", scheduleUpdate);
+    window.addEventListener("hashchange", scheduleUpdate);
+
+    // Pantau perubahan tinggi/layout section saat konten async selesai dimuat.
+    let resizeObserver;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(scheduleUpdate);
+      resizeObserver.observe(document.body);
+      resizeObserver.observe(document.documentElement);
+
+      navItems.forEach((item) => {
+        const section = document.getElementById(item.id);
+        if (section) resizeObserver.observe(section);
+      });
+    }
 
     return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("load", scheduleUpdate);
+      window.removeEventListener("hashchange", scheduleUpdate);
+      resizeObserver?.disconnect();
     };
   }, []);
 
-  // NAVIGATION HANDLER
-  const handleNavigation = (name) => {
-    setActive(name);
+  // CLOSE MOBILE MENU WITH ESCAPE
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [menuOpen]);
+
+  // SCROLL TO SECTION
+  const handleNavigation = (event, item) => {
+    event.preventDefault();
     setMenuOpen(false);
+    setActive(item.name);
+
+    const target = document.getElementById(item.id);
+    if (!target) {
+      console.warn(`Section dengan id "${item.id}" tidak ditemukan.`);
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    target.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  };
+
+  const handleBrandClick = (event) => {
+    handleNavigation(event, navItems[0]);
   };
 
   return (
@@ -125,15 +190,13 @@ export default function Navbar() {
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 md:px-10 lg:px-16 h-20 flex items-center justify-between">
-
         {/* BRAND */}
         <a
           href="#home"
-          onClick={() => handleNavigation("Home")}
+          onClick={handleBrandClick}
           className="group relative text-2xl font-semibold tracking-wide text-[#E8E8E3] transition-colors duration-300 hover:text-[#C6A66B]"
         >
           {fullName.split(" ")[0] || "Aldy"}
-
           <span className="absolute -bottom-1 left-0 w-0 h-px bg-[#C6A66B] transition-all duration-300 group-hover:w-full" />
         </a>
 
@@ -146,7 +209,7 @@ export default function Navbar() {
               <a
                 key={item.name}
                 href={item.href}
-                onClick={() => handleNavigation(item.name)}
+                onClick={(event) => handleNavigation(event, item)}
                 aria-current={isActive ? "location" : undefined}
                 className={`group relative py-3 text-sm font-medium tracking-wide transition-colors duration-300 ${
                   isActive
@@ -155,12 +218,9 @@ export default function Navbar() {
                 }`}
               >
                 {item.name}
-
                 <span
                   className={`absolute bottom-1 left-0 h-px bg-[#C6A66B] transition-all duration-300 ${
-                    isActive
-                      ? "w-full"
-                      : "w-0 group-hover:w-full"
+                    isActive ? "w-full" : "w-0 group-hover:w-full"
                   }`}
                 />
               </a>
@@ -173,15 +233,15 @@ export default function Navbar() {
           type="button"
           onClick={() => setMenuOpen((previous) => !previous)}
           className="md:hidden flex flex-col justify-center items-center gap-[6px] w-10 h-10 rounded-lg border border-[#C6A66B]/20 text-[#E8E8E3] hover:border-[#C6A66B]/60 transition-colors"
-          aria-label="Toggle navigation"
+          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={menuOpen}
+          aria-controls="mobile-navigation"
         >
           <span
             className={`block w-5 h-px bg-current transition-all duration-300 ${
               menuOpen ? "rotate-45 translate-y-[3.5px]" : ""
             }`}
           />
-
           <span
             className={`block w-5 h-px bg-current transition-all duration-300 ${
               menuOpen ? "-rotate-45 -translate-y-[3.5px]" : ""
@@ -192,6 +252,8 @@ export default function Navbar() {
 
       {/* MOBILE NAVIGATION */}
       <div
+        id="mobile-navigation"
+        aria-hidden={!menuOpen}
         className={`md:hidden absolute top-full left-0 w-full overflow-hidden transition-all duration-300 ${
           menuOpen
             ? "max-h-80 opacity-100 visible"
@@ -206,7 +268,8 @@ export default function Navbar() {
               <a
                 key={item.name}
                 href={item.href}
-                onClick={() => handleNavigation(item.name)}
+                tabIndex={menuOpen ? 0 : -1}
+                onClick={(event) => handleNavigation(event, item)}
                 aria-current={isActive ? "location" : undefined}
                 className={`flex items-center justify-between py-3 border-b border-white/[0.05] text-sm font-medium transition-colors ${
                   isActive
@@ -215,7 +278,6 @@ export default function Navbar() {
                 }`}
               >
                 {item.name}
-
                 {isActive && (
                   <span className="w-1.5 h-1.5 rounded-full bg-[#C6A66B]" />
                 )}

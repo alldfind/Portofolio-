@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import useScrollReveal from "../hooks/useScrollReveal";
 
@@ -12,6 +11,14 @@ import {
 import { supabase } from "../lib/supabase";
 import CoinProfile from "./CoinProfile";
 
+const quotes = [
+  "Leveraging AI as a professional tool, not a replacement.",
+  "Every project is an opportunity to learn, experiment, and improve.",
+  "Good digital experiences begin with understanding the people who use them.",
+  "Consistency turns small steps into meaningful progress.",
+  "Build with curiosity, solve with creativity, and keep learning.",
+];
+
 export default function About() {
   const [settings, setSettings] = useState({
     full_name: "Aldy Firmansyah",
@@ -19,6 +26,8 @@ export default function About() {
     profile_front_image_url: "",
     profile_back_image_url: "",
   });
+
+  const [quoteIndex, setQuoteIndex] = useState(0);
 
   // SCROLL REVEAL
   const headerReveal = useScrollReveal({
@@ -72,13 +81,59 @@ export default function About() {
     };
   }, []);
 
+  // ROTATE QUOTE EVERY 7 SECONDS
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setQuoteIndex((current) => (current + 1) % quotes.length);
+    }, 7000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   return (
     <section
       id="about"
       className="relative z-10 min-h-screen px-6 md:px-10 lg:px-16 pt-28 pb-20 scroll-mt-16"
     >
-      <div className="max-w-7xl mx-auto">
+      <style>{`
+        .about-quote-panel {
+          position: relative;
+          min-height: 142px;
+          overflow: hidden;
+        }
 
+        .about-quote-content {
+          animation: aboutQuoteReveal 700ms cubic-bezier(.2,.75,.25,1) both;
+          will-change: opacity, transform, filter;
+        }
+
+        @keyframes aboutQuoteReveal {
+          from {
+            opacity: 0;
+            transform: translate3d(0, 13px, 0) scale(.985);
+            filter: blur(5px);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            filter: blur(0);
+          }
+        }
+
+        @media (min-width: 768px) {
+          .about-quote-panel {
+            min-height: 126px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .about-quote-content {
+            animation: none !important;
+          }
+        }
+      `}</style>
+
+      <div className="max-w-7xl mx-auto">
         {/* SECTION HEADER */}
         <div
           ref={headerReveal}
@@ -105,7 +160,6 @@ export default function About() {
 
         {/* MAIN CONTENT */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-14 lg:gap-20 items-center">
-
           {/* COIN PROFILE */}
           <div
             ref={imageReveal}
@@ -122,7 +176,6 @@ export default function About() {
             ref={contentReveal}
             className="order-2 md:order-1 max-w-2xl"
           >
-
             {/* SMALL LABEL */}
             <div className="flex items-center gap-3 mb-5">
               <Sparkles
@@ -158,21 +211,40 @@ export default function About() {
               {settings.bio}
             </p>
 
-            {/* QUOTE */}
-            <div className="relative mt-8 pl-5 md:pl-6 py-4 border-l-2 border-[#C6A66B]/70 bg-[#263F60]/20 rounded-r-lg">
+            {/* ROTATING QUOTE */}
+            <div
+              className="about-quote-panel relative mt-8 pl-5 md:pl-6 py-4 border-l-2 border-[#C6A66B]/70 bg-[#263F60]/20 rounded-r-lg"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               <Quote
                 size={20}
                 className="text-[#C6A66B] mb-3"
               />
 
-              <p className="text-[#E8E8E3] text-sm md:text-base italic leading-relaxed">
-                "Leveraging AI as a professional tool, not a replacement."
+              <p
+                key={quoteIndex}
+                className="about-quote-content text-[#E8E8E3] text-sm md:text-base italic leading-relaxed"
+              >
+                “{quotes[quoteIndex]}”
               </p>
+
+              <div className="absolute bottom-3 right-4 flex items-center gap-1.5" aria-hidden="true">
+                {quotes.map((_, index) => (
+                  <span
+                    key={index}
+                    className={`h-1 rounded-full transition-all duration-500 ${
+                      quoteIndex === index
+                        ? "w-5 bg-[#C6A66B]"
+                        : "w-1.5 bg-[#A9C8DC]/30"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
 
             {/* BUTTONS */}
             <div className="flex flex-wrap gap-4 mt-8">
-
               {/* DOWNLOAD CV */}
               <a
                 href="/cv.pdf"
@@ -202,7 +274,6 @@ export default function About() {
                 </span>
               </a>
             </div>
-
           </div>
         </div>
       </div>
