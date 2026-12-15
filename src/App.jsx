@@ -16,8 +16,10 @@ import Projects from "./admin/pages/Projects";
 import Certificates from "./admin/pages/Certificates";
 import TechStack from "./admin/pages/TechStack";
 import Comments from "./admin/pages/Comments";
+import FurinaChats from "./admin/pages/FurinaChats";
 import Settings from "./admin/pages/Settings";
 
+import FurinaCompanion2D from "./components/FurinaCompanion2D";
 import WelcomeIntro from "./components/WelcomeIntro";
 import Navbar from "./components/Navbar";
 import BubbleBackground from "./components/BubbleBackground";
@@ -118,6 +120,13 @@ export default function App() {
             <Route path="certificates" element={<Certificates />} />
             <Route path="tech-stack" element={<TechStack />} />
             <Route path="comments" element={<Comments />} />
+
+            {/* FURINA CHAT MANAGEMENT */}
+            <Route
+              path="furina-chats"
+              element={<FurinaChats />}
+            />
+
             <Route path="settings" element={<Settings />} />
           </Route>
         </Route>

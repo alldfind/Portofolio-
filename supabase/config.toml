@@ -1,0 +1,5 @@
+[functions.furina-chat]
+verify_jwt = true
+
+[functions.furina-admin]
+verify_jwt = true

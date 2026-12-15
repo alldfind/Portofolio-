@@ -9,6 +9,7 @@ import {
   Award,
   Code2,
   MessageCircle,
+  Bot,
   Settings,
   Droplets,
   LogOut,
@@ -20,6 +21,7 @@ const menuItems = [
   { name: "Certificates", path: "/admin/certificates", icon: Award },
   { name: "Tech Stack", path: "/admin/tech-stack", icon: Code2 },
   { name: "Comments", path: "/admin/comments", icon: MessageCircle },
+  { name: "Furina Chats", path: "/admin/furina-chats", icon: Bot },
   { name: "Settings", path: "/admin/settings", icon: Settings },
 ];
 

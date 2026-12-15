@@ -325,8 +325,191 @@ SET about_bio = bio
 WHERE id = 1
   AND (about_bio IS NULL OR about_bio = '');
 
+-- -------------------------------------------------------------
+-- 5. FURINA AI CHAT TABLES
+-- -------------------------------------------------------------
+-- Anonymous visitors use Supabase Anonymous Auth. Anonymous Auth users
+-- receive the authenticated database role, so policies below restrict
+-- each visitor to rows whose owner_id matches auth.uid().
+-- AI responses are written only by the server-side Edge Function using
+-- a Supabase secret/service key. Never put that key in React or Git.
+
+create table if not exists public.furina_conversations (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  title text not null default 'Percakapan baru',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.furina_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null
+    references public.furina_conversations (id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  role text not null check (role in ('user', 'assistant')),
+  content text not null,
+  model_id text,
+  created_at timestamptz not null default now()
+);
+
+-- Helpful indexes for loading a visitor's recent conversations and messages.
+create index if not exists furina_conversations_owner_updated_idx
+  on public.furina_conversations (owner_id, updated_at desc);
+
+create index if not exists furina_messages_conversation_created_idx
+  on public.furina_messages (conversation_id, created_at asc);
+
+create index if not exists furina_messages_owner_created_idx
+  on public.furina_messages (owner_id, created_at desc);
+
+-- Enable RLS. Do not disable it for either chat table.
+alter table public.furina_conversations enable row level security;
+alter table public.furina_messages enable row level security;
+
+-- Remove the exact policy names used by the earlier chat setup, plus the
+-- canonical names below, so this section can be reapplied consistently.
+drop policy if exists "Visitors create own Furina conversations"
+  on public.furina_conversations;
+drop policy if exists "Visitors delete own Furina conversations"
+  on public.furina_conversations;
+drop policy if exists "Visitors read own Furina conversations"
+  on public.furina_conversations;
+drop policy if exists "Visitors update own Furina conversations"
+  on public.furina_conversations;
+drop policy if exists furina_conversations_select_own
+  on public.furina_conversations;
+drop policy if exists furina_conversations_insert_own
+  on public.furina_conversations;
+drop policy if exists furina_conversations_update_own
+  on public.furina_conversations;
+drop policy if exists furina_conversations_delete_own
+  on public.furina_conversations;
+
+create policy furina_conversations_select_own
+on public.furina_conversations for select
+  to authenticated
+using (owner_id = (select auth.uid()));
+
+create policy furina_conversations_insert_own
+on public.furina_conversations for insert
+  to authenticated
+with check (owner_id = (select auth.uid()));
+
+create policy furina_conversations_update_own
+on public.furina_conversations for update
+  to authenticated
+using (owner_id = (select auth.uid()))
+with check (owner_id = (select auth.uid()));
+
+create policy furina_conversations_delete_own
+on public.furina_conversations for delete
+  to authenticated
+using (owner_id = (select auth.uid()));
+
+-- Messages: visitors can read their own messages, insert only user messages,
+-- and delete only messages attached to their own owner_id. They cannot insert
+-- assistant messages; the server-side AI function does that instead.
+drop policy if exists "Visitors delete own Furina messages"
+  on public.furina_messages;
+drop policy if exists "Visitors insert own Furina messages"
+  on public.furina_messages;
+drop policy if exists "Visitors read own Furina messages"
+  on public.furina_messages;
+drop policy if exists furina_messages_select_own
+  on public.furina_messages;
+drop policy if exists furina_messages_insert_user_own
+  on public.furina_messages;
+drop policy if exists furina_messages_delete_own
+  on public.furina_messages;
+
+create policy furina_messages_select_own
+on public.furina_messages for select
+  to authenticated
+using (owner_id = (select auth.uid()));
+
+create policy furina_messages_insert_user_own
+on public.furina_messages for insert
+  to authenticated
+with check (
+  owner_id = (select auth.uid())
+  and role = 'user'
+  and exists (
+    select 1
+    from public.furina_conversations as conversation
+    where conversation.id = furina_messages.conversation_id
+      and conversation.owner_id = (select auth.uid())
+  )
+);
+
+create policy furina_messages_delete_own
+on public.furina_messages for delete
+  to authenticated
+using (owner_id = (select auth.uid()));
+
+-- Table grants and RLS work together. Anonymous requests without an Auth
+-- session receive no direct table privileges. Anonymous Auth sessions use
+-- the authenticated role and are still restricted by owner_id policies.
+revoke all privileges on table public.furina_conversations from anon;
+revoke all privileges on table public.furina_messages from anon;
+revoke all privileges on table public.furina_conversations from authenticated;
+revoke all privileges on table public.furina_messages from authenticated;
+revoke all privileges on table public.furina_conversations from service_role;
+revoke all privileges on table public.furina_messages from service_role;
+
+grant usage on schema public to authenticated, service_role;
+
+grant select, insert, update, delete
+  on public.furina_conversations to authenticated;
+
+grant select, insert, delete
+  on public.furina_messages to authenticated;
+
+-- Server-side functions need to read conversations and messages, and to
+-- insert the assistant reply. Keep the service key exclusively in Edge
+-- Function secrets; never expose it to the browser.
+grant select on public.furina_conversations to service_role;
+grant select, insert on public.furina_messages to service_role;
+
+-- Admin deletion runs as the function owner, in one database transaction.
+-- The Edge Function must authenticate the caller and verify that the caller
+-- is an administrator BEFORE invoking this RPC with the server-side key.
+create or replace function public.admin_delete_furina_conversation(
+  p_conversation_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  deleted_conversation_count integer;
+begin
+  delete from public.furina_messages
+  where conversation_id = p_conversation_id;
+
+  delete from public.furina_conversations
+  where id = p_conversation_id;
+
+  get diagnostics deleted_conversation_count = row_count;
+  return deleted_conversation_count > 0;
+end;
+$function$;
+
+-- SECURITY DEFINER functions can bypass RLS, so restrict EXECUTE explicitly.
+revoke all on function public.admin_delete_furina_conversation(uuid)
+  from public, anon, authenticated;
+grant execute on function public.admin_delete_furina_conversation(uuid)
+  to service_role;
+
+-- Admin identity is already represented by public.admin_users and the
+-- public.is_admin() helper in section 2. The furina-admin Edge Function must
+-- verify the signed-in user's ID against that allow-list (or an equivalent
+-- server-side allow-list) before using its service-role client.
+-- Do not add service_role keys to frontend environment variables.
+
 -- =============================================================
--- 5. ADD YOUR FIRST ADMIN AFTER CREATING THE AUTH USER
+-- 6. ADD YOUR FIRST ADMIN AFTER CREATING THE AUTH USER
 -- =============================================================
 -- Do NOT uncomment the example below as-is.
 -- 1) Dashboard > Authentication > Users > Add user.
