@@ -184,7 +184,7 @@ function buildGeminiRequest(
   history: GeminiHistoryItem[],
 ): Record<string, unknown> {
   const generationConfig = {
-    temperature: 0.8,
+    temperature: 0.9,
     maxOutputTokens: 512,
     thinkingConfig: {
       thinkingLevel: "minimal",
