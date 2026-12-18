@@ -427,11 +427,120 @@ export default function ProjectDetailPage() {
         }
 
         /* =====================================
+           PROJECT LOADING ANIMATION
+        ===================================== */
+
+        .project-loading-screen {
+          min-height: 100vh;
+          min-height: 100svh;
+        }
+
+        .project-loading-orbit {
+          position: relative;
+          display: grid;
+          width: clamp(5rem, 18vw, 6rem);
+          aspect-ratio: 1;
+          place-items: center;
+          isolation: isolate;
+        }
+
+        .project-loading-orbit::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border: 1px solid rgba(169, 200, 220, 0.18);
+          border-radius: 9999px;
+          box-shadow: 0 0 38px rgba(72, 135, 195, 0.12);
+        }
+
+        .project-loading-ring {
+          position: absolute;
+          inset: 5px;
+          border: 2px solid transparent;
+          border-top-color: #C6A66B;
+          border-right-color: rgba(169, 200, 220, 0.5);
+          border-radius: 9999px;
+          animation: projectLoadingSpin 1.7s linear infinite;
+        }
+
+        .project-loading-ring-inner {
+          position: absolute;
+          inset: 14px;
+          border: 1px solid transparent;
+          border-bottom-color: rgba(169, 200, 220, 0.85);
+          border-left-color: rgba(198, 166, 107, 0.5);
+          border-radius: 9999px;
+          animation: projectLoadingSpin 2.5s linear infinite reverse;
+        }
+
+        .project-loading-core {
+          width: 13px;
+          height: 13px;
+          border-radius: 9999px;
+          background: radial-gradient(circle at 35% 30%, #F4E0B6, #C6A66B 70%);
+          box-shadow: 0 0 12px rgba(198, 166, 107, 0.65), 0 0 28px rgba(198, 166, 107, 0.25);
+          animation: projectLoadingPulse 1.8s ease-in-out infinite;
+        }
+
+        .project-loading-satellite {
+          position: absolute;
+          inset: -7px;
+          border-radius: 9999px;
+          animation: projectLoadingSpin 3.8s linear infinite;
+        }
+
+        .project-loading-satellite::before {
+          content: "";
+          position: absolute;
+          top: 2px;
+          left: 50%;
+          width: 7px;
+          height: 7px;
+          transform: translateX(-50%);
+          border: 1px solid rgba(244, 224, 182, 0.75);
+          border-radius: 9999px;
+          background: #A9C8DC;
+          box-shadow: 0 0 12px rgba(169, 200, 220, 0.65);
+        }
+
+        .project-loading-dot {
+          display: inline-block;
+          animation: projectLoadingDot 1.2s ease-in-out infinite;
+        }
+
+        .project-loading-dot:nth-child(2) {
+          animation-delay: 0.16s;
+        }
+
+        .project-loading-dot:nth-child(3) {
+          animation-delay: 0.32s;
+        }
+
+        @keyframes projectLoadingSpin {
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes projectLoadingPulse {
+          0%, 100% { transform: scale(0.82); opacity: 0.78; }
+          50% { transform: scale(1.18); opacity: 1; }
+        }
+
+        @keyframes projectLoadingDot {
+          0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+          30% { opacity: 1; transform: translateY(-3px); }
+        }
+
+        /* =====================================
            ACCESSIBILITY
         ===================================== */
 
         @media (prefers-reduced-motion: reduce) {
-          .project-page-light {
+          .project-page-light,
+          .project-loading-ring,
+          .project-loading-ring-inner,
+          .project-loading-core,
+          .project-loading-satellite,
+          .project-loading-dot {
             animation: none !important;
           }
         }
@@ -446,10 +555,33 @@ export default function ProjectDetailPage() {
         {/* LOADING */}
 
         {loading ? (
-          <div className="flex min-h-[70vh] items-center justify-center px-6">
-            <p className="text-cyan-200">
-              Loading project...
-            </p>
+          <div
+            className="project-loading-screen flex w-full items-center justify-center px-5 py-10 text-center"
+            role="status"
+            aria-live="polite"
+            aria-label="Memuat detail project"
+          >
+            <div className="flex w-full max-w-sm flex-col items-center justify-center">
+              <div className="project-loading-orbit mb-8" aria-hidden="true">
+                <span className="project-loading-ring" />
+                <span className="project-loading-ring-inner" />
+                <span className="project-loading-satellite" />
+                <span className="project-loading-core" />
+              </div>
+
+              <h1 className="text-lg font-semibold tracking-wide text-[#E8E8E3] sm:text-xl">
+                Menyiapkan project
+              </h1>
+
+              <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#A9C8DC] sm:text-base">
+                Sedang memuat detail karya
+                <span className="ml-1 inline-flex w-5 items-center justify-start gap-0.5 align-middle" aria-hidden="true">
+                  <span className="project-loading-dot">.</span>
+                  <span className="project-loading-dot">.</span>
+                  <span className="project-loading-dot">.</span>
+                </span>
+              </p>
+            </div>
           </div>
 
         ) : error || !project ? (
